@@ -31,36 +31,26 @@ jobs:
           ref: main
           path: bindings-repo-clone
 
-      # Keep the existing iOS-only FMOD binding workaround.
-      - name: Patch iOS FMOD binding
-        shell: bash
-        run: |
-          f="bindings-repo-clone/bindings/2.2081/FMOD.bro"
-          test -f "$f"
-          if ! grep -qF '#import ios <fmod.hpp>' "$f"; then
-            sed -i '1i#import ios <fmod.hpp>' "$f"
-          fi
-
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
-      # The prebuilt Geode 5.11.2 iOS SDK image is not published.
+      # The prebuilt Geode 6.1.0 iOS SDK image is not published.
       # Build the official image from Geode's Dockerfile using its published iOS toolchain.
-      - name: Build Geode 5.11.2 iOS SDK image
+      - name: Build Geode 6.1.0 iOS SDK image
         uses: docker/build-push-action@v7
         with:
           context: geode-docker
           target: geode-sdk-ios
           load: true
-          tags: local/geode-ios:5.11.2
+          tags: local/geode-ios:6.1.0
           build-args: |
-            GEODE_SDK_VERSION=v5.11.2
+            GEODE_SDK_VERSION=v6.1.0
           build-contexts: |
             geode-tools-ios=docker-image://ghcr.io/geode-sdk/tools:ios-latest
           secrets: |
             GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}
-          cache-from: type=gha,scope=geode-ios-5.11.2
-          cache-to: type=gha,scope=geode-ios-5.11.2,mode=max
+          cache-from: type=gha,scope=geode-ios-6.1.0
+          cache-to: type=gha,scope=geode-ios-6.1.0,mode=max
 
       - name: Build iOS .geode
         shell: bash
@@ -71,7 +61,7 @@ jobs:
             -v "$GITHUB_WORKSPACE:/src" \
             -w /src \
             -v "$GITHUB_WORKSPACE/bindings-repo-clone:/bindings" \
-            local/geode-ios:5.11.2 \
+            local/geode-ios:6.1.0 \
             bash -lc 'build ios'
 
       - name: Verify iOS build output
