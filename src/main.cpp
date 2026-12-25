@@ -1987,7 +1987,7 @@ class CsvLog {
         if (m_out.is_open()) return;
         namespace fs = std::filesystem;
         std::error_code ec;
-        fs::path path = (Mod::get()->getSaveDir() / "buffer-log.csv").toStdPath();
+        fs::path path = (Mod::get()->getSaveDir() / "buffer-log.csv").toStdPath().unwrapOrDefault();
         bool fresh = true;
         if (fs::exists(path, ec)) {
             auto size = fs::file_size(path, ec);
@@ -2151,7 +2151,7 @@ struct LogConsole {
 class TrajectoryBufferSim {
     Ref<PlayerObject> m_simPlayer1;
     Ref<PlayerObject> m_simPlayer2;
-    gd::vector<GameObject*> m_scratch; // reused every sim step (no per-step allocation)
+    std::vector<GameObject*> m_scratch; // reused every sim step (no per-step allocation)
 
     // Clearance + moving hazards (v1.11)
     float  m_tickClr  = 1e9f;   // closest hazard in the current sim step (px)
@@ -2749,7 +2749,7 @@ public:
         m_routeFile.clear();
         if (!m_lvlKey.empty()) {
             std::error_code ec;
-            std::filesystem::path const dir = (Mod::get()->getSaveDir() / "routes").toStdPath();
+            std::filesystem::path const dir = (Mod::get()->getSaveDir() / "routes").toStdPath().unwrapOrDefault();
             std::filesystem::create_directories(dir, ec);
             m_routeFile = dir / (m_lvlKey + ".txt");
             std::ifstream in(m_routeFile);
@@ -4173,7 +4173,7 @@ public:
     }
     std::filesystem::path saveReport(std::string const& text) {
         std::error_code ec;
-        std::filesystem::path const dir = (Mod::get()->getSaveDir() / "reports").toStdPath();
+        std::filesystem::path const dir = (Mod::get()->getSaveDir() / "reports").toStdPath().unwrapOrDefault();
         std::filesystem::create_directories(dir, ec);
         auto const now = std::chrono::system_clock::now().time_since_epoch();
         long long const secs = std::chrono::duration_cast<std::chrono::seconds>(now).count();
@@ -5912,7 +5912,7 @@ public:
     // Called from the collision hook while simulating: only solid/hazard-type
     // objects are collided with; state-changing objects may end the lookahead
     // (see checkStateChange for exactly when).
-    gd::vector<GameObject*>& filterForSim(PlayerObject* player, gd::vector<GameObject*>* vec, int count) {
+    std::vector<GameObject*>& filterForSim(PlayerObject* player, std::vector<GameObject*>* vec, int count) {
         m_scratch.clear();
         if (!vec) return m_scratch;
         int const n = std::min<int>(count, static_cast<int>(vec->size()));
@@ -6002,7 +6002,7 @@ public:
 
     // Real game, P1's collision step: sample every hazard near you so moving
     // ones get a velocity. Pointers are only used as keys.
-    void sampleMovers(PlayLayer* pl, PlayerObject* player, gd::vector<GameObject*>* vec, int count) {
+    void sampleMovers(PlayLayer* pl, PlayerObject* player, std::vector<GameObject*>* vec, int count) {
         // Off since 1.26.0: it logged every nearby spike / orb on every physics
         // step (240x a second) and in practice never predicted anything
         // ("moving hazards: 0 tests predicted them") - pure CPU each frame.
@@ -6085,7 +6085,7 @@ public:
             file = fmt::format("local-{:08x}.txt", h);
         }
         std::error_code ec;
-        fs::path const dir = (Mod::get()->getSaveDir() / "spots").toStdPath();
+        fs::path const dir = (Mod::get()->getSaveDir() / "spots").toStdPath().unwrapOrDefault();
         fs::create_directories(dir, ec);
         m_spotFile = dir / file;
         std::ifstream in(m_spotFile, std::ios::binary);
@@ -10325,8 +10325,8 @@ class $modify(BufPlayLayer, PlayLayer) {
         (void)self.setHookPriority("PlayLayer::playEndAnimationToPos", -1000000);
     }
 
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, dontCreateObjects)) return false;
         s_sim.init(this);
         return true;
     }
@@ -10383,7 +10383,7 @@ class $modify(BufEffectGameObject, EffectGameObject) {
         (void)self.setHookPriority("EffectGameObject::triggerObject", -1000000);
     }
 
-    void triggerObject(GJBaseGameLayer* p0, int p1, const gd::vector<int>* p2) {
+    void triggerObject(GJBaseGameLayer* p0, int p1, const std::vector<int>* p2) {
         if (s_sim.isSimulating()) return;
         EffectGameObject::triggerObject(p0, p1, p2);
     }
@@ -10569,7 +10569,7 @@ class $modify(BufBaseGameLayer, GJBaseGameLayer) {
         GJBaseGameLayer::handleButton(down, button, isPlayer1);
     }
 
-    void collisionCheckObjects(PlayerObject* player, gd::vector<GameObject*>* vec, int objectsCount, float dt) {
+    void collisionCheckObjects(PlayerObject* player, std::vector<GameObject*>* vec, int objectsCount, float dt) {
         if (s_sim.isSimulating()) {
             auto& filtered = s_sim.filterForSim(player, vec, objectsCount);
             GJBaseGameLayer::collisionCheckObjects(player, &filtered, static_cast<int>(filtered.size()), dt);
