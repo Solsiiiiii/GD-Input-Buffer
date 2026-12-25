@@ -12,20 +12,49 @@ permissions:
 jobs:
   build-ios:
     name: Build iOS
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
 
-      - name: Build iOS .geode
-        id: build
-        uses: geode-sdk/build-geode-mod@main
+      - name: Check out Geode bindings
+        uses: actions/checkout@v4
         with:
-          target: iOS
+          repository: geode-sdk/bindings
+          ref: main
+          path: bindings-repo-clone
 
-      - name: Upload .geode artifact
-        uses: actions/upload-artifact@v7
+      # Keep the existing iOS-only FMOD binding workaround.
+      - name: Patch iOS FMOD binding
+        shell: bash
+        run: |
+          f="bindings-repo-clone/bindings/2.2081/FMOD.bro"
+          test -f "$f"
+          if ! grep -qF '#import ios <fmod.hpp>' "$f"; then
+            sed -i '1i#import ios <fmod.hpp>' "$f"
+          fi
+
+      - name: Build iOS .geode with the official Geode Docker toolchain
+        shell: bash
+        run: |
+          docker run --rm \
+            -e GITHUB_ACTIONS=true \
+            -e CI=true \
+            -v "$GITHUB_WORKSPACE:/src" \
+            -w /src \
+            -v "$GITHUB_WORKSPACE/bindings-repo-clone:/bindings" \
+            ghcr.io/geode-sdk/geode:ios-5.11.2 \
+            bash -lc 'build ios'
+
+      - name: Verify iOS build output
+        shell: bash
+        run: |
+          find build-ios -type f -name '*.geode' -print
+          test -n "$(find build-ios -type f -name '*.geode' -print -quit)"
+
+      - name: Upload iOS .geode artifact
+        uses: actions/upload-artifact@v4
         with:
           name: input-buffer-ios
-          path: ${{ steps.build.outputs.build-output }}
+          path: build-ios/**/*.geode
           if-no-files-found: error
