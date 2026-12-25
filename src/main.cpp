@@ -888,6 +888,7 @@
 // ============================================================================
 
 #include <Geode/Geode.hpp>
+#include <asp/fs/std.hpp>
 #include <Geode/ui/Notification.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/ui/OverlayManager.hpp>
@@ -1986,7 +1987,7 @@ class CsvLog {
         if (m_out.is_open()) return;
         namespace fs = std::filesystem;
         std::error_code ec;
-        fs::path path = Mod::get()->getSaveDir() / "buffer-log.csv";
+        fs::path path = (Mod::get()->getSaveDir() / "buffer-log.csv").toStdPath();
         bool fresh = true;
         if (fs::exists(path, ec)) {
             auto size = fs::file_size(path, ec);
@@ -2748,7 +2749,7 @@ public:
         m_routeFile.clear();
         if (!m_lvlKey.empty()) {
             std::error_code ec;
-            std::filesystem::path const dir = Mod::get()->getSaveDir() / "routes";
+            std::filesystem::path const dir = (Mod::get()->getSaveDir() / "routes").toStdPath();
             std::filesystem::create_directories(dir, ec);
             m_routeFile = dir / (m_lvlKey + ".txt");
             std::ifstream in(m_routeFile);
@@ -4172,7 +4173,7 @@ public:
     }
     std::filesystem::path saveReport(std::string const& text) {
         std::error_code ec;
-        std::filesystem::path const dir = Mod::get()->getSaveDir() / "reports";
+        std::filesystem::path const dir = (Mod::get()->getSaveDir() / "reports").toStdPath();
         std::filesystem::create_directories(dir, ec);
         auto const now = std::chrono::system_clock::now().time_since_epoch();
         long long const secs = std::chrono::duration_cast<std::chrono::seconds>(now).count();
@@ -6084,7 +6085,7 @@ public:
             file = fmt::format("local-{:08x}.txt", h);
         }
         std::error_code ec;
-        fs::path const dir = Mod::get()->getSaveDir() / "spots";
+        fs::path const dir = (Mod::get()->getSaveDir() / "spots").toStdPath();
         fs::create_directories(dir, ec);
         m_spotFile = dir / file;
         std::ifstream in(m_spotFile, std::ios::binary);
